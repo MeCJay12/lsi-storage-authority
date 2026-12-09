@@ -4,6 +4,8 @@ LSI Storage Authority (LSA) is the successor to MegaRaid Storage Manager (MSM) f
 ## Using the Container
 ### Docker Run
 
+Only pass the `--device` lines for nodes that exist on your host: `mpt2ctl` for older cards in IT mode, `mpt3ctl` for newer cards in IT mode, and `megaraid_sas_ioctl_node` for cards in RAID mode. Docker refuses to start if a listed device is missing.
+
 ```
 docker run \
 	--detach \
@@ -16,9 +18,9 @@ docker run \
 	--env ROOT_PASSWORD="password" \
 	--env ADD_USERS_RW="readWriteUser:password user2:password" \
 	--env ADD_USERS_RO="readOnlyUser:password" \
-    --device /dev/mpt2ctl:/dev/mpt2ctl \									# Older devices in IT mode
-    --device /dev/mpt3ctl:/dev/mpt3ctl \									# Newer devices in IT mode
-    --device /dev/megaraid_sas_ioctl_node:/dev/megaraid_sas_ioctl_node \    # Devices in RAID mode
+	--device /dev/mpt2ctl:/dev/mpt2ctl \
+	--device /dev/mpt3ctl:/dev/mpt3ctl \
+	--device /dev/megaraid_sas_ioctl_node:/dev/megaraid_sas_ioctl_node \
 	mecjay12/lsa
 ```
 
@@ -40,12 +42,39 @@ services:
       - ROOT_PASSWORD=password
       - ADD_USERS_RW=readWriteUser:password user2:password
       - ADD_USERS_RO=readOnlyUser:password
-	devices:
-      - /dev/mpt2ctl:/dev/mpt2ctl  									# Older devices in IT mode
-      - /dev/mpt3ctl:/dev/mpt3ctl  									# Newer devices in IT mode
+    devices:
+      - /dev/mpt2ctl:/dev/mpt2ctl                                   # Older devices in IT mode
+      - /dev/mpt3ctl:/dev/mpt3ctl                                   # Newer devices in IT mode
       - /dev/megaraid_sas_ioctl_node:/dev/megaraid_sas_ioctl_node   # Devices in RAID mode
     image: mecjay12/lsa
 ```
+
+`--privileged` is not needed. `SYS_ADMIN` is required because the `megaraid_sas` driver checks for it when the ioctl node is opened. `--security-opt no-new-privileges:true` also works. `--cap-drop ALL` is known to break web UI user creation (`useradd`/`chpasswd` in the entrypoint).
+
+### Health Check
+
+The image has a built-in health check that probes the web UI on `$WEB_PORT` after a 60s start period. If you override it in compose, write `$$WEB_PORT` so the variable is expanded inside the container at runtime and not baked in by compose:
+
+```
+    healthcheck:
+      test: wget -q --spider http://localhost:$$WEB_PORT || exit 1
+```
+
+### Building the Image
+
+By default the build fetches the newest "LSA for Linux" release from Broadcom's website:
+
+```
+docker build -t lsa .
+```
+
+Docker caches the download step, so to pick up a release published after your last build, rebuild that stage with `--no-cache-filter builder`. To pin a specific release, pass its zip name:
+
+```
+docker build --build-arg VERSION=008.018.012.000_MR_8.18_AV1_LSA_Linux.zip -t lsa .
+```
+
+To check the latest release without building, run `./lsa-latest-url.sh` (requires `curl` and `jq`).
 
 ### Command Reference
 
@@ -99,7 +128,7 @@ services:
 			<th rowspan=2>Opens the port for the web interface. The default is 2463.</th>
 		</tr>
 		<tr>
-			<th align=left><pre>ports:<br>- 2464:2463</pre></th>
+			<th align=left><pre>ports:<br>- 2463:2463</pre></th>
 		</tr>
 		<tr>
 			<th align=left><pre>--publish 9000:9000</pre></th>
@@ -142,9 +171,6 @@ services:
 			<th align=left><pre>environment:<br>- ADD_USERS_RO=<br>readOnlyUser:password</pre></th>
 		</tr>
 		<tr>
-			<th align=left><pre>environment:<br>- ADD_USERS_RW=<br>readWriteUser:password user2:password</pre></th>
-		</tr>
-		<tr>
 			<th align=left><pre>--device /dev/mpt2ctl:/dev/mpt2ctl</pre></th>
 			<th rowspan=2>Optional</th>
 			<th rowspan=2>Required to grant access from the container to older devices in IT mode</th>
@@ -160,11 +186,6 @@ services:
 		<tr>
 			<th align=left><pre>devices:<br>- /dev/mpt3ctl:/dev/mpt3ctl</pre></th>
 		</tr>
-		<tr>
-			<th align=left><pre>mecjay12/lsa</pre></th>
-			<th rowspan=2>All</th>
-			<th rowspan=2>Pulls the latest stable version of this container.</th>
-		</tr> 
 		<tr>
 			<th align=left><pre>--device /dev/megaraid_sas_ioctl_node:/dev/megaraid_sas_ioctl_node</pre></th>
 			<th rowspan=2>Optional</th>

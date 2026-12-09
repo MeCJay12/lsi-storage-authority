@@ -107,7 +107,7 @@ start(){
 	echo -e "[\033[33;32m  OK  \033[0m]"
 	if [ -d "${INSTALL_ROOT}/server" ]; then
 		cd "${INSTALL_ROOT}/server"
-		./nginx -p . -g 'daemon off;'
+		exec ./nginx -p . -g 'daemon off;'
 	fi
     return  0
 }
