@@ -34,4 +34,5 @@ for USR in ${ADD_USERS_RO[@]} ; do
 	add_user "$USR" "users"
 done
 
-/etc/init.d/LsiSASH start
+# exec so docker stop signals reach the service instead of a PID-1 bash that ignores them
+exec /etc/init.d/LsiSASH start
