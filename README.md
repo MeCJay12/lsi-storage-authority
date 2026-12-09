@@ -60,6 +60,22 @@ The image has a built-in health check that probes the web UI on `$WEB_PORT` afte
       test: wget -q --spider http://localhost:$$WEB_PORT || exit 1
 ```
 
+### Building the Image
+
+By default the build fetches the newest "LSA for Linux" release from Broadcom's website:
+
+```
+docker build -t lsa .
+```
+
+Docker caches the download step, so to pick up a release published after your last build, rebuild that stage with `--no-cache-filter builder`. To pin a specific release, pass its zip name:
+
+```
+docker build --build-arg VERSION=008.018.012.000_MR_8.18_AV1_LSA_Linux.zip -t lsa .
+```
+
+To check the latest release without building, run `./lsa-latest-url.sh` (requires `curl` and `jq`).
+
 ### Command Reference
 
 <table>
