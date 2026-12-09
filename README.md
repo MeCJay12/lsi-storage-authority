@@ -51,6 +51,15 @@ services:
 
 `--privileged` is not needed. `SYS_ADMIN` is required because the `megaraid_sas` driver checks for it when the ioctl node is opened. `--security-opt no-new-privileges:true` also works. `--cap-drop ALL` is known to break web UI user creation (`useradd`/`chpasswd` in the entrypoint).
 
+### Health Check
+
+The image has a built-in health check that probes the web UI on `$WEB_PORT` after a 60s start period. If you override it in compose, write `$$WEB_PORT` so the variable is expanded inside the container at runtime and not baked in by compose:
+
+```
+    healthcheck:
+      test: wget -q --spider http://localhost:$$WEB_PORT || exit 1
+```
+
 ### Command Reference
 
 <table>

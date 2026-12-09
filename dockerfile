@@ -50,5 +50,5 @@ RUN apt -y install ./LSA_lib_utils2-9.00-1_amd64.deb && \
 	rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 WORKDIR /
-HEALTHCHECK CMD wget --spider -q http://localhost:$WEB_PORT 1>/dev/null || exit 1
+HEALTHCHECK --start-period=60s CMD wget --spider -q http://localhost:$WEB_PORT 1>/dev/null || exit 1
 ENTRYPOINT ["/entrypoint.sh"]
